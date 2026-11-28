@@ -1,0 +1,12 @@
+id_cliente,rut,nombres,apellidos,email,telefono,segmento,fecha_alta
+FX001,12345678-5,Ana,Rojas,ana.rojas@example.com,+56911110001,Preferente,2019-03-14
+FX002,15.678.901-1,Pedro,Soto,psoto.personal@example.com,+56911110002,Personas,2021-07-02
+FX003,7000013k,Tomás,Vera,tomas.vera@example.com,+56911110003,Preferente,2018-11-20
+FX004,8.765.432-K,Camila,Fuentes,camila.fuentes@example.com,+56911110004,Personas,2022-01-10
+FX005,20.456.789-1,Javiera,Muñoz,javiera.munoz@example.com,+56911110005,Preferente,2020-05-28
+FX006,11222333-9,Sofia,Castro,sofia.castro@example.com,+56911110010,Personas,2023-02-15
+FX007,13.579.246-2,Valentina,Reyes,valentina.reyes@example.com,+56911110011,Preferente,2017-09-08
+FX008,21345678-4,Roberto,Díaz,roberto.diaz@example.com,+56911110013,Preferente,2016-06-30
+FX009,9876543-3,Fernanda,Olivares,fernanda.olivares@example.com,+56911110007,Preferente,2019-12-01
+FX010,14785236-3,Claudia,Paredes,claudia.paredes@example.com,+56911110014,Personas,2024-04-22
+FX011,10987654-2,María,Delgado,mdelgado.otra@example.com,+56911110015,Personas,2025-08-19

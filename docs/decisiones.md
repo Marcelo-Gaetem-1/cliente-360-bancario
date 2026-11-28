@@ -1,0 +1,136 @@
+# Cliente 360 Bancario — Registro de decisiones
+
+Proyecto de portafolio: unificación de clientes de un banco chileno desde dos sistemas (Salesforce CRM y core bancario Flexcube) en Data Cloud, como base para una Next Best Action con Agentforce.
+
+## Arquitectura
+
+| Capa | Componente |
+|---|---|
+| Fuentes | Salesforce CRM (Contact) · Flexcube simulado (CSV en Amazon S3) |
+| Ingesta | Conector Salesforce CRM · Conector Amazon S3 con usuario IAM de solo lectura |
+| Preparación | Batch Data Transforms: filtro de origen + normalización de RUT |
+| Modelo | Individual · Contact Point Email · Party Identification |
+| Unificación | Identity Resolution por RUT normalizado |
+| Consumo | Calculated Insight + Agentforce (fases 4 y 5) |
+
+## Fase 1 — Base CRM
+
+**D1. Campo RUT en Contact: Text(12), Unique (no case sensitive), External ID.**
+Text porque el RUT puede terminar en K. Unique para evitar duplicados obvios. External ID porque es la llave con que sistemas externos identifican al cliente (habilita upsert por RUT y queda indexado).
+
+**D2. Filtrar el set de prueba con un campo de origen (`Origen__c`), no por fecha de creación.**
+`CreatedDate` no estaba disponible en el conector. Además, un filtro por fecha fija es frágil; un campo explícito de sistema de origen es lo que se usaría en un banco real.
+
+**D3. Normalización del RUT: quitar puntos y guion, pasar a mayúsculas.**
+Una sola regla sin casos especiales. "12.345.678-5", "12345678-5" y "123456785" quedan iguales; la "k" y la "K" también.
+
+**D4. RUT inválido → valor vacío (validación por largo, mínimo 8 caracteres).**
+Un RUT truncado como "9876" no puede participar en la unificación: uniría a personas distintas que comparten el mismo dato basura. Limitación conocida: el largo no detecta un dígito verificador mal tipeado; en producción se validaría con módulo 11.
+
+**D5. Mapear solo el DLO normalizado; el DLO crudo queda sin mapear.**
+Si ambos se mapean, cada cliente entra dos veces a Identity Resolution (una con RUT crudo, otra normalizado) y los perfiles se inflan.
+
+**D6. RUT en `Identification Number` de Party Identification, con tipo y nombre fijos "RUT".**
+El RUT no va en el Id del registro. El tipo de identificación le dice a la regla de match qué documento comparar.
+
+**D7. Traer solo los campos necesarios en los transforms.**
+Cada campo extra consume créditos y ensucia el modelo.
+
+## Fase 2 — Flexcube desde AWS
+
+**D8. Flexcube simulado como exportación diaria en CSV sobre Amazon S3.**
+Patrón realista de integración con un core bancario (archivo batch), en vez de una API.
+
+**D9. Usuario IAM dedicado con política de mínimo privilegio.**
+Solo `s3:ListBucket`, `s3:GetBucketLocation` y `s3:GetObject` sobre el bucket del proyecto. Si las claves se filtran, solo permiten leer esos archivos. Bucket privado, cifrado SSE-S3 y sin acceso público.
+
+**D10. Clientes y cuentas en archivos y DLOs separados.**
+Clientes = categoría Profile (clave `id_cliente`). Cuentas = categoría Other (clave `id_cuenta`): una cuenta no es una persona ni un evento, y un cliente puede tener varias.
+
+**D11. Data streams en Full Refresh, con error si falta el archivo.**
+La exportación es una foto completa diaria; con Upsert, un cliente que sale del banco seguiría vivo para siempre. El error por archivo ausente evita trabajar con datos viejos sin saberlo.
+
+**D12. La clave primaria de Flexcube es `id_cliente`, no el RUT.**
+El identificador propio del sistema no depende de que el RUT venga bien escrito.
+
+## Fase 3 — Identity Resolution
+
+**D13. Una sola regla de match: RUT normalizado exacto. Sin regla por email.**
+En banca, unir a dos personas distintas (riesgo de privacidad y regulatorio) es peor que dejar a una persona duplicada. El email falla en ambos sentidos: una persona puede tener varios emails y varias personas pueden compartir uno.
+Entre reglas la lógica es "O" (agregar reglas relaja la unificación); dentro de una regla es "Y" (agregar criterios la endurece).
+
+**D14. Se ignora a conciencia la sugerencia de Salesforce de agregar más criterios.**
+El RUT es un identificador nacional único. Agregar el nombre rompería casos válidos ("Sofía" vs. "Sofia").
+
+**D15. Match on Blank desactivado.**
+Con la opción activa, todos los clientes sin RUT se unirían entre sí por tener el campo vacío.
+
+**D16. Reconciliación de Individual Id por Source Priority: CRM primero, Flexcube después, ignorando vacíos.**
+El perfil unificado lleva el Id de contacto de Salesforce, que necesita la activación en el CRM. Los clientes que solo existen en Flexcube toman su Id de ahí.
+
+**D17. Caso Fernanda Olivares: se acepta como dos perfiles.**
+Su RUT está mal ingresado en el CRM. El problema se corrige en el origen, no relajando la regla de unificación.
+
+### Resultado validado
+
+- 23 registros de origen (12 CRM + 11 Flexcube) → **15 perfiles unificados**, 35% de consolidación. Coincide con el cálculo previo.
+- Valentina Reyes: 3 registros → 1 perfil (dos contactos CRM con RUT en distinto formato + Flexcube).
+- María Delgado: 2 perfiles (mismo nombre, distinto RUT y email: son dos personas).
+- Fernanda Olivares: 2 perfiles (D17).
+- Referencia: el primer intento (jul 2026) dio 8 perfiles de 32, por DLO crudo mapeado, RUT en el campo equivocado y vacíos unidos entre sí.
+
+## Fase 4 — Next Best Action en el CRM
+
+**D18. Cuentas Flexcube como DMO custom (Other), relacionadas al cliente por id_cliente.**
+
+**D19. CI de valor por cliente; los umbrales (20M CLP, 60 días) viven fuera del CI.**
+El CI calcula hechos (saldo total, días sin movimiento); la regla de negocio queda en el Flow, editable sin recalcular.
+
+**D20. Descartado: Data Cloud-Triggered Flow sobre el CI.**
+El Flow Builder permite elegir el CIO, pero la documentación indica que estos Flows parten con cambios en DMOs. Probado: 0 eventos en la Data Action tras un cambio real del CI.
+
+**D21. Descartado: Get Records sobre el CI desde un Flow programado.**
+Salesforce lo rechaza al guardar ("You can't get ...__cio records in a flow"). Se evitó el Apex custom porque existe un patrón estándar.
+
+**D22. Patrón elegido: Copy Field Enrichment (CI → Contact) + Record-Triggered Flow en Contact.**
+100% declarativo. El ejecutivo ve saldo y días en la ficha del cliente.
+
+**D23. El CI usa el Id de Contact como única dimensión y Copy Field empareja por Primary Key.**
+Copy Field exige un CI de una dimensión. El emparejamiento por "Unified Individual Lookup" no encontró registros (0 actualizados): los contactos entraron vía transform, así que sus Unified Link tienen data source `DataCloudTransforms` y no el del CRM. Se obtiene el Id de Contact desde el perfil unificado (self-join de Unified Link) y se empareja por llave primaria.
+
+**D24. Flow: solo cuando el registro pasa a cumplir la condición + verificación de tarea abierta (idempotencia doble). Tarea asignada al dueño del contacto.**
+
+**D25. Clientes solo-Flexcube (Roberto) no generan alerta.**
+Crear contactos desde un Flow de alertas es mala práctica; el alta de clientes en el CRM corresponde a la integración maestra con el core.
+
+**D26. Permiso "Modify All" sobre Contact al permission set Customer 360 Data Platform Integration.** Requisito estándar de Copy Field; en producción se revisa con seguridad.
+
+### Resultado validado (28-11-2026)
+- Sync completo: 9 contactos con saldo y días desde Data Cloud.
+- Tareas creadas automáticamente: Ana (45.015.000 / 105), Javiera (60.020.000 / 79), Fernanda (22.007.300 / 88). Valentina (27M / 6 días) correctamente excluida.
+- Idempotencia: Ana sale y vuelve a cumplir la condición → no se crea una segunda tarea.
+- Aprendizaje: al escribir `{!$Record.Id}` en Flow Builder, el editor autocierra la llave; quedó `}}` y el Flow falló, revirtiendo la escritura del Copy Field (3 registros excluidos). Corregido usando referencias seleccionadas.
+
+## Fase 5 — Agente Agentforce "Asistente Cliente 360"
+
+**D27. Agente de empleado (Agentforce Employee Agent), no de servicio.** Lo usa el ejecutivo dentro de Salesforce; no conversa con clientes finales.
+
+**D28. Un solo subagente "Cartera prioritaria" con 3 acciones.** Las tres preguntas son del mismo trabajo (priorizar y preparar el contacto); separarlas en varios subagentes complicaría el enrutamiento sin beneficio.
+
+**D29. Acciones declarativas: 2 Flows autolanzados + 1 Prompt Template.**
+- `Clientes_a_Llamar_Hoy` → Flow que lee Contact filtrado por dueño = usuario actual y los mismos umbrales del Flow de alertas (20M CLP, 60 días).
+- `Resumen_de_Cliente` → Flow que normaliza el RUT con la misma regla de D3 y busca por RUT normalizado o nombre completo.
+- `Proxima_Mejor_Accion` → Prompt Template Flex con el Contact como input; solo puede elegir entre 3 acciones cerradas y no promete tasas.
+Los Flows leen los campos que Copy Field escribe en Contact (D22), así que el agente usa los datos de Data Cloud sin consultar el CIO.
+
+**D30. Filtro por `$User.Id` dentro del Flow, no en el prompt.** El ejecutivo solo ve su cartera aunque el modelo pida otra cosa; la seguridad no depende del LLM.
+
+**D31. Input "consulta" opcional en el Flow de prioritarios.** Agentforce rechaza acciones sin inputs ("Your action must specify at least one input"). Se agregó una variable de texto opcional que no filtra; documentado en su descripción.
+
+**D32. Duplicados se muestran, no se resuelven.** Si el RUT trae más de un contacto, el agente los lista y avisa. Consistente con D17: el dato se corrige en el origen.
+
+### Resultado validado (28-11-2026, Live Test con datos reales)
+- "¿A quién debo llamar hoy?" → Javiera (60.020.000 / 79), Ana (45.015.000 / 105), Fernanda (22.007.300 / 88). Coincide con las 3 tareas de la fase 4.
+- "Dame el resumen del 13.579.246-2" → 2 contactos Valentina Reyes (RUT con y sin formato), avisa posibles duplicados.
+- "¿Qué le ofrezco a Ana Rojas? Dame un guion" → encadena Resumen_de_Cliente → Proxima_Mejor_Accion; recomienda reunión de asesoría con guion, sin inventar tasas.
+- Estado: Version 1 commiteada y **activa** (28-11-2026).

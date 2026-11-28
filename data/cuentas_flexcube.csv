@@ -1,0 +1,13 @@
+id_cuenta,id_cliente,tipo_producto,saldo_clp,fecha_apertura,fecha_ultimo_movimiento,estado
+CTA-0001,FX001,Cuenta Corriente,45015000,2019-03-14,2026-08-15,Activa
+CTA-0002,FX002,Cuenta Vista,3001000,2021-07-02,2026-11-20,Activa
+CTA-0003,FX003,Cuenta Corriente,28009300,2018-11-20,2026-11-25,Activa
+CTA-0004,FX004,Cuenta Vista,1200400,2022-01-10,2026-07-01,Activa
+CTA-0005,FX005,Deposito a Plazo,60020000,2020-05-28,2026-09-10,Activa
+CTA-0006,FX006,Cuenta de Ahorro,8002700,2023-02-15,2026-11-18,Activa
+CTA-0007,FX007,Cuenta Corriente,15005000,2017-09-08,2026-11-22,Activa
+CTA-0008,FX007,Deposito a Plazo,12004000,2022-03-01,2026-06-30,Activa
+CTA-0009,FX008,Cuenta Corriente,35011700,2016-06-30,2026-08-30,Activa
+CTA-0010,FX009,Cuenta de Ahorro,22007300,2019-12-01,2026-09-01,Activa
+CTA-0011,FX010,Cuenta Vista,500200,2024-04-22,2026-11-26,Activa
+CTA-0012,FX011,Cuenta Vista,5001700,2025-08-19,2026-10-10,Activa
