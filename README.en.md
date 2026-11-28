@@ -38,7 +38,7 @@ This project unifies customers by RUT in **Salesforce Data 360**, calculates the
 - **Copy Field + Record-Triggered Flow instead of a Flow on the Calculated Insight.** Data Cloud-Triggered Flows fire on DMO changes, not on Calculated Insights (tested: 0 events).
 - **Security in the Flow, not in the prompt.** The agent action filters by the running user, so each relationship manager only sees their own book.
 
-All 32 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
+All 33 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
 
 ## What I would change in production
 

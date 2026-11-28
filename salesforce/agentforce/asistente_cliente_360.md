@@ -26,7 +26,7 @@ Muestra los montos en pesos chilenos con punto como separador de miles, por ejem
 | Resumen_de_Cliente | Flow | `Agente_Resumen_de_Cliente` | `clienteBuscado` (nombre o RUT) | `contactosEncontrados` (lista de Contact) |
 | Proxima_Mejor_Accion | Prompt Template | `Proxima_Mejor_Accion` | `cliente` (Contact) | texto: acción, por qué, guion |
 
-## Pruebas (Live Test, datos reales de la org)
+## Pruebas (Live Test en la org, con datos de prueba ficticios)
 
 | Pregunta | Resultado |
 |---|---|

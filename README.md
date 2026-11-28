@@ -36,7 +36,7 @@ Este proyecto unifica a los clientes por RUT en **Salesforce Data 360**, calcula
 - **Copy Field + Record-Triggered Flow en vez de un Flow sobre el Calculated Insight.** Los Data Cloud-Triggered Flows se disparan con cambios en DMOs, no en Calculated Insights (probado: 0 eventos).
 - **Seguridad en el Flow, no en el prompt.** La acción del agente filtra por el usuario actual: el ejecutivo solo ve su cartera.
 
-Las 32 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
+Las 33 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
 
 ## Qué cambiaría en producción
 

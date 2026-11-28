@@ -129,8 +129,12 @@ Los Flows leen los campos que Copy Field escribe en Contact (D22), así que el a
 
 **D32. Duplicados se muestran, no se resuelven.** Si el RUT trae más de un contacto, el agente los lista y avisa. Consistente con D17: el dato se corrige en el origen.
 
-### Resultado validado (28-11-2026, Live Test con datos reales)
+### Resultado validado (28-11-2026, Live Test en la org con datos de prueba ficticios)
 - "¿A quién debo llamar hoy?" → Javiera (60.020.000 / 79), Ana (45.015.000 / 105), Fernanda (22.007.300 / 88). Coincide con las 3 tareas de la fase 4.
 - "Dame el resumen del 13.579.246-2" → 2 contactos Valentina Reyes (RUT con y sin formato), avisa posibles duplicados.
 - "¿Qué le ofrezco a Ana Rojas? Dame un guion" → encadena Resumen_de_Cliente → Proxima_Mejor_Accion; recomienda reunión de asesoría con guion, sin inventar tasas.
 - Estado: Version 1 commiteada y **activa** (28-11-2026).
+
+**D33. Acceso al agente con un permission set dedicado ("Acceso Asistente Cliente 360", Agent Access).**
+Sin Agent Access, nadie ve un Employee Agent en el panel de Agentforce, ni siquiera el administrador. Un permission set propio permite dar o quitar el agente por ejecutivo sin tocar perfiles.
+- Probado también desde el panel de Agentforce en Lightning (vista del ejecutivo): mismas 3 respuestas.
