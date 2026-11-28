@@ -73,10 +73,11 @@ Su RUT está mal ingresado en el CRM. El problema se corrige en el origen, no re
 
 ### Resultado validado
 
-- 23 registros de origen (12 CRM + 11 Flexcube) → **15 perfiles unificados**, 35% de consolidación. Coincide con el cálculo previo.
+- 23 registros de origen (12 CRM + 11 Flexcube) → **15 perfiles unificados**, 35% de consolidación, con el RUT de Fernanda truncado en el CRM. Coincide con el cálculo previo.
+- Tras corregir el RUT de Fernanda en el CRM (9.876.543-3), como indica D17: **14 perfiles**, 39% de consolidación (17 registros emparejados). Verificado en la org el 28-11-2026.
 - Valentina Reyes: 3 registros → 1 perfil (dos contactos CRM con RUT en distinto formato + Flexcube).
 - María Delgado: 2 perfiles (mismo nombre, distinto RUT y email: son dos personas).
-- Fernanda Olivares: 2 perfiles (D17).
+- Fernanda Olivares: 2 perfiles mientras su RUT estuvo truncado en el CRM (D17); 1 perfil tras corregirlo en el origen.
 - Referencia: el primer intento (jul 2026) dio 8 perfiles de 32, por DLO crudo mapeado, RUT en el campo equivocado y vacíos unidos entre sí.
 
 ## Fase 4 — Next Best Action en el CRM

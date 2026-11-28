@@ -22,7 +22,7 @@ This project unifies customers by RUT in **Salesforce Data 360**, calculates the
 
 | Test | Result |
 |---|---|
-| Identity Resolution | 23 source records (12 CRM + 11 Flexcube) → 15 unified profiles (35% consolidation) |
+| Identity Resolution | 23 source records (12 CRM + 11 Flexcube) → 14 unified profiles (39% consolidation). A truncated ID in the CRM first left 15; once fixed at the source, the customer merged on her own |
 | Copy Field Enrichment | 9 contacts enriched with total balance and days inactive from Data 360 |
 | Alert Flow | 3 tasks created automatically; a customer with a high balance but recent activity was correctly excluded |
 | Idempotency | Customer stops and starts meeting the condition again → no second task |

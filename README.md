@@ -20,7 +20,7 @@ Este proyecto unifica a los clientes por RUT en **Salesforce Data 360**, calcula
 
 | Prueba | Resultado |
 |---|---|
-| Identity Resolution | 23 registros de origen (12 CRM + 11 Flexcube) → 15 perfiles unificados (35% de consolidación) |
+| Identity Resolution | 23 registros de origen (12 CRM + 11 Flexcube) → 14 perfiles unificados (39% de consolidación). Con un RUT truncado en el CRM eran 15; al corregirlo en el origen, la clienta se unificó sola |
 | Copy Field Enrichment | 9 contactos con saldo total y días sin movimiento desde Data 360 |
 | Flow de alertas | 3 tareas creadas automáticamente; una clienta con saldo alto pero movimiento reciente quedó excluida |
 | Idempotencia | El cliente sale y vuelve a cumplir la condición → no se crea una segunda tarea |
