@@ -106,7 +106,7 @@ Crear contactos desde un Flow de alertas es mala práctica; el alta de clientes 
 
 **D26. Permiso "Modify All" sobre Contact al permission set Customer 360 Data Platform Integration.** Requisito estándar de Copy Field; en producción se revisa con seguridad.
 
-### Resultado validado (28-11-2026, parcial: faltan las pruebas del agente con Camila y Rodrigo tras D37)
+### Resultado validado (28-11-2026)
 - Sync completo: 9 contactos con saldo y días desde Data Cloud.
 - Tareas creadas automáticamente: Ana (45.015.000 / 105), Javiera (60.020.000 / 79), Fernanda (22.007.300 / 88). Valentina (27M / 6 días) correctamente excluida.
 - Idempotencia: Ana sale y vuelve a cumplir la condición → no se crea una segunda tarea.
