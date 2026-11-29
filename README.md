@@ -27,6 +27,7 @@ Este proyecto unifica a los clientes por RUT en **Salesforce Data 360**, calcula
 | Agente: "¿A quién debo llamar hoy?" | Lista los 3 clientes prioritarios con saldo, días y teléfono |
 | Agente: "Dame el resumen del 13.579.246-2" | Encuentra los 2 contactos duplicados y avisa |
 | Agente: "¿Qué le ofrezco a Ana Rojas? Dame un guion" | Busca a la clienta y genera acción + guion sin prometer tasas |
+| Seguridad: pedir datos de un cliente de otro ejecutivo (por lista, nombre o RUT) | No lo entrega. La primera prueba encontró un hueco en el resumen; se corrigió y se volvió a probar (D34) |
 
 ## Decisiones de diseño principales
 
@@ -34,9 +35,9 @@ Este proyecto unifica a los clientes por RUT en **Salesforce Data 360**, calcula
 - **Flexcube como CSV diario en S3 con Full Refresh.** Es el patrón real de integración con un core; con Upsert, un cliente que se va del banco seguiría vivo.
 - **El Calculated Insight calcula hechos; los umbrales viven en el Flow.** La regla de negocio se ajusta sin recalcular nada en Data 360.
 - **Copy Field + Record-Triggered Flow en vez de un Flow sobre el Calculated Insight.** Los Data Cloud-Triggered Flows se disparan con cambios en DMOs, no en Calculated Insights (probado: 0 eventos).
-- **Seguridad en el Flow, no en el prompt.** La acción del agente filtra por el usuario actual: el ejecutivo solo ve su cartera.
+- **Seguridad en la capa de datos, no en el prompt.** Las dos acciones filtran por el usuario actual y corren en User Context. Lo probé intentando saltármelo.
 
-Las 33 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
+Las 34 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
 
 ## Qué cambiaría en producción
 

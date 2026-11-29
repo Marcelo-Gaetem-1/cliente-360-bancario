@@ -19,9 +19,11 @@ Doble idempotencia: el disparo "solo al pasar a cumplir" más la búsqueda de ta
 
 El filtro por usuario actual vive en el Flow: el ejecutivo solo ve su cartera, sin depender del modelo de lenguaje.
 
+Los dos Flows del agente corren en **User Context** (respetan permisos de objeto, campo y registro). Ver D34.
+
 ## 3. Agente_Resumen_de_Cliente (Autolaunched, acción de Agentforce)
 
 - **Input:** `clienteBuscado` (nombre completo o RUT, con o sin formato)
 - **Fórmula `rutNormalizado`:** `UPPER(SUBSTITUTE(SUBSTITUTE(TRIM({!clienteBuscado}), ".", ""), "-", ""))`
-- **Get Records:** Contact donde `RUT_Normalizado__c = rutNormalizado` OR `Name = clienteBuscado`
+- **Get Records:** Contact donde (`RUT_Normalizado__c = rutNormalizado` OR `Name = clienteBuscado`) AND `OwnerId = $User.Id` (v2, D34)
 - **Output:** `contactosEncontrados` (Id, Name, RUT__c, saldo, días, Phone, Email). Puede traer más de uno si hay duplicados.

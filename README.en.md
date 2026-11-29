@@ -29,6 +29,7 @@ This project unifies customers by RUT in **Salesforce Data 360**, calculates the
 | Agent: "Who should I call today?" | Lists the 3 priority customers with balance, days inactive and phone |
 | Agent: "Summary for 13.579.246-2" | Finds the 2 duplicate contacts and flags them |
 | Agent: "What should I offer Ana Rojas? Give me a script" | Looks up the customer and generates an action + script without promising rates |
+| Security: asking for another manager's customer (list, name or ID) | Not returned. The first test found a gap in the summary action; fixed and re-tested (D34) |
 
 ## Key design decisions
 
@@ -36,9 +37,9 @@ This project unifies customers by RUT in **Salesforce Data 360**, calculates the
 - **Flexcube as a daily CSV on S3 with Full Refresh.** That is how core banking integrations really look; with Upsert, a customer who leaves the bank would stay alive forever.
 - **The Calculated Insight computes facts; thresholds live in the Flow.** The business rule changes without recalculating anything in Data 360.
 - **Copy Field + Record-Triggered Flow instead of a Flow on the Calculated Insight.** Data Cloud-Triggered Flows fire on DMO changes, not on Calculated Insights (tested: 0 events).
-- **Security in the Flow, not in the prompt.** The agent action filters by the running user, so each relationship manager only sees their own book.
+- **Security in the data layer, not in the prompt.** Both actions filter by the running user and run in User Context. I tested it by trying to bypass it.
 
-All 33 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
+All 34 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
 
 ## What I would change in production
 
