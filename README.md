@@ -45,7 +45,7 @@ Datos ficticios generados con semilla fija y casos difíciles sembrados a propó
 
 Lo que se rompió con volumen y cómo se resolvió:
 1. **La regla de duplicados estándar rechazó 1.649 filas de la carga inicial.** Se desactivó solo durante la carga y se volvió a activar (D35).
-2. **El agente no le entregaba datos a ningún ejecutivo que no fuera administrador**, ni siquiera de su cartera: su perfil no podía ejecutar Flows. La prueba de seguridad anterior pasaba por la razón equivocada. Se dio acceso solo a esos Flows mediante el permission set del agente (D37).
+2. **Un ejecutivo con perfil estándar no puede ejecutar Flows**, y las acciones del agente son Flows. En vez de abrir ese permiso a todos, el permission set del agente da acceso solo a esos dos Flows (D37).
 3. **El almacenamiento de la org se llenó y el Flow de alerta falló al crear la tarea, revirtiendo el saldo de 43 clientes.** Se agregó un fault path: la alerta puede fallar, el dato no (D38).
 
 ## Decisiones de diseño principales
@@ -54,7 +54,7 @@ Lo que se rompió con volumen y cómo se resolvió:
 - **Flexcube como CSV diario en S3 con Full Refresh.** Es el patrón real de integración con un core; con Upsert, un cliente que se va del banco seguiría vivo.
 - **El Calculated Insight calcula hechos; los umbrales viven en el Flow.** La regla de negocio se ajusta sin recalcular nada en Data 360.
 - **Copy Field + Record-Triggered Flow en vez de un Flow sobre el Calculated Insight.** Los Data Cloud-Triggered Flows se disparan con cambios en DMOs, no en Calculated Insights (probado: 0 eventos).
-- **Seguridad en la capa de datos, no en el prompt.** Las dos acciones filtran por el usuario actual y corren en User Context. Lo probé intentando saltármelo, con ejecutivos reales y no con el administrador.
+- **Seguridad en la capa de datos, no en el prompt.** Las dos acciones filtran por el usuario actual y corren en User Context. Lo probé intentando saltármelo, con los permisos reales de los ejecutivos.
 - **Una alerta que falla no puede borrar datos.** El Flow de alerta tiene un fault path para que un error al crear la tarea no revierta lo que llegó desde Data 360.
 
 Las 38 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).

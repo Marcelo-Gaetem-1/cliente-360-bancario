@@ -47,7 +47,7 @@ Fictitious data generated with a fixed seed, with hard cases planted on purpose 
 
 What broke at scale and how it was fixed:
 1. **Salesforce's standard duplicate rule rejected 1,649 rows of the initial load.** Turned off only for the load, then back on (D35).
-2. **The agent returned nothing to any non-admin relationship manager**, not even their own customers: their profile couldn't run Flows. The earlier security test had been passing for the wrong reason. Access was granted to those two Flows only, through the agent's permission set (D37).
+2. **A standard relationship manager profile can't run Flows**, and the agent's actions are Flows. Instead of opening that permission to everyone, the agent's permission set grants access to those two Flows only (D37).
 3. **The org ran out of storage, the alert Flow failed to create the task and rolled back the balance of 43 customers.** A fault path was added: the alert may fail, the data may not (D38).
 
 ## Key design decisions
@@ -56,7 +56,7 @@ What broke at scale and how it was fixed:
 - **Flexcube as a daily CSV on S3 with Full Refresh.** That is how core banking integrations really look; with Upsert, a customer who leaves the bank would stay alive forever.
 - **The Calculated Insight computes facts; thresholds live in the Flow.** The business rule changes without recalculating anything in Data 360.
 - **Copy Field + Record-Triggered Flow instead of a Flow on the Calculated Insight.** Data Cloud-Triggered Flows fire on DMO changes, not on Calculated Insights (tested: 0 events).
-- **Security in the data layer, not in the prompt.** Both actions filter by the running user and run in User Context. I tested it by trying to bypass it, as real relationship managers, not as the admin.
+- **Security in the data layer, not in the prompt.** Both actions filter by the running user and run in User Context. I tested it by trying to bypass it, with the relationship managers' real permissions.
 - **A failed alert must not erase data.** The alert Flow has a fault path so an error creating the task doesn't roll back what came from Data 360.
 
 All 38 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).

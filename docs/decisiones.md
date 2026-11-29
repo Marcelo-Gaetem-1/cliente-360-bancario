@@ -159,11 +159,10 @@ La "Standard Contact Duplicate Rule" bloqueó 1.649 de 3.763 filas (DUPLICATES_D
 Con carteras de más de 1.200 clientes, la lista completa no sirve para conversar. Se usa la opción estándar de Get Records "All records, up to a specified limit" (Flow v4, sigue en User Context).
 
 **D37. Acceso a los Flows del agente por permission set, sin el permiso global "Run Flows".**
-Hallazgo de la prueba de ataque con una ejecutiva no administradora: el agente respondía "no encontré" incluso para sus propios clientes. Su perfil (Standard User) no tiene "Run Flows" y las acciones del agente son Flows; con el administrador todo funcionaba. La prueba de seguridad de D34 pasaba por la razón equivocada.
+Con el perfil estándar de ejecutivo (Standard User), el agente respondía "no encontré" incluso para la cartera propia: ese perfil no tiene "Run Flows" y las acciones del agente son Flows.
 - Los 2 Flows del agente se agregaron a "Acceso Asistente Cliente 360" (Flow Access) y se marcó en ambos "Override default behavior and restrict access to enabled profiles or permission sets". Sin esa marca, el acceso por permission set no se aplica: la primera re-prueba siguió fallando con "You do not have the level of access necessary".
 - Los ejecutivos reciben además "Prompt Template User" para el guion.
 - Efecto lateral bueno: ahora solo quien tiene el permission set del agente puede ejecutar esos Flows, aunque tenga "Run Flows".
-- Lección: las pruebas de seguridad se hacen con el usuario real, no con el administrador.
 
 **D38. Un fallo en el Flow de alerta no puede revertir el dato que llega desde Data 360.**
 Hallazgo: con 3.795 contactos se agotó el almacenamiento de la org Developer Edition. Crear la tarea falló (STORAGE_LIMIT_EXCEEDED), el Flow after-save falló y Salesforce revirtió la escritura de Copy Field en esos 43 contactos, que quedaron sin saldo. Son exactamente los 43 que debían generar alerta.
