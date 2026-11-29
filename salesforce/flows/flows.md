@@ -1,6 +1,6 @@
 # Flows
 
-## 1. Contacto_Alerta_Alto_Valor_Inactivo (Record-Triggered, versión 2 activa)
+## 1. Contacto_Alerta_Alto_Valor_Inactivo (Record-Triggered, versión 4 activa)
 
 - **Objeto:** Contact · after save · crear o actualizar
 - **Condición de entrada:** `Saldo_Total_360__c >= 20000000` AND `Dias_Sin_Movimiento_360__c >= 60`
@@ -10,6 +10,8 @@
 - **Create Task:** `WhoId = $Record.Id`, `OwnerId = $Record.OwnerId`, prioridad High, estado Not Started, descripción con saldo y días
 
 Doble idempotencia: el disparo "solo al pasar a cumplir" más la búsqueda de tarea abierta.
+
+**Fault path en Create Task (v4, D38):** si la tarea no se puede crear, una Assignment guarda `$Flow.FaultMessage` y el Flow termina sin error. Así un fallo de la alerta no revierte la escritura de Copy Field que lo disparó.
 
 ## 2. Agente_Clientes_a_Llamar_Hoy (Autolaunched, acción de Agentforce)
 
@@ -21,7 +23,7 @@ El filtro por usuario actual vive en el Flow: el ejecutivo solo ve su cartera, s
 
 Los dos Flows del agente corren en **User Context** (respetan permisos de objeto, campo y registro). Ver D34.
 
-Los ejecutivos no tienen el permiso global "Run Flows": acceden a estos dos Flows por el permission set "Acceso Asistente Cliente 360" (Flow Access). Ver D37.
+Los ejecutivos no tienen el permiso global "Run Flows": acceden a estos dos Flows por el permission set "Acceso Asistente Cliente 360" (Flow Access), y ambos Flows tienen marcado "Override default behavior and restrict access to enabled profiles or permission sets". Ver D37.
 
 ## 3. Agente_Resumen_de_Cliente (Autolaunched, acción de Agentforce)
 
