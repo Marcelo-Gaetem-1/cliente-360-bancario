@@ -8,6 +8,8 @@ This project unifies customers by RUT in **Salesforce Data 360**, calculates the
 
 ![Architecture](docs/arquitectura.png)
 
+**▶ [Watch the demo (65 s)](docs/demo.mp4)**: the full chain from the relationship manager's point of view, from Identity Resolution to the agent. English subtitles; the agent answers in Spanish.
+
 *The diagram and the agent work in Spanish, the language of the end users.*
 
 ## How it works

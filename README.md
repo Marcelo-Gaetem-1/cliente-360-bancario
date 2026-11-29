@@ -8,6 +8,8 @@ Este proyecto unifica a los clientes por RUT en **Salesforce Data 360**, calcula
 
 ![Arquitectura](docs/arquitectura.png)
 
+**▶ [Ver la demo (65 s)](docs/demo.mp4)**: la cadena completa desde la vista del ejecutivo, de Identity Resolution al agente. Subtítulos en inglés; el agente responde en español.
+
 ## Cómo funciona
 
 1. **Fuentes.** Contactos en Salesforce CRM y un export diario de Flexcube (clientes y cuentas) en CSV sobre Amazon S3, leído con un usuario IAM de solo lectura.
