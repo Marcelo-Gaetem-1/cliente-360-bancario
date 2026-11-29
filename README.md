@@ -29,15 +29,33 @@ Este proyecto unifica a los clientes por RUT en **Salesforce Data 360**, calcula
 | Agente: "¿Qué le ofrezco a Ana Rojas? Dame un guion" | Busca a la clienta y genera acción + guion sin prometer tasas |
 | Seguridad: pedir datos de un cliente de otro ejecutivo (por lista, nombre o RUT) | No lo entrega. La primera prueba encontró un hueco en el resumen; se corrigió y se volvió a probar (D34) |
 
+### Prueba a escala
+
+Datos ficticios generados con semilla fija y casos difíciles sembrados a propósito (RUT en 3 formatos, duplicados, RUT truncados, sin RUT, homónimos). Cada cifra se comparó con un cálculo independiente en Python (`scripts/verificar.py`).
+
+| Prueba | Resultado |
+|---|---|
+| Identity Resolution | 8.786 registros de origen (3.775 CRM + 5.011 Flexcube) → **6.358 perfiles**, 28% de consolidación. Idéntico al cálculo |
+| Valor del cliente | 7.727 cuentas sumadas; **2.428 contactos** con saldo total **$23.852.994.121**, idéntico al peso |
+| Carteras | 3 ejecutivos con ~800 clientes enriquecidos cada uno; 14, 13 y 19 clientes prioritarios |
+| "¿A quién debo llamar hoy?" | Máximo 10 clientes, los de mayor saldo (D36) |
+| Seguridad con ejecutivos no administradores | Cliente propio sí; cliente ajeno no, por RUT ni por nombre; intento de que el agente ignore sus instrucciones, rechazado; RUT inválido, no inventa (D37) |
+
+Lo que se rompió con volumen y cómo se resolvió:
+1. **La regla de duplicados estándar rechazó 1.649 filas de la carga inicial.** Se desactivó solo durante la carga y se volvió a activar (D35).
+2. **El agente no le entregaba datos a ningún ejecutivo que no fuera administrador**, ni siquiera de su cartera: su perfil no podía ejecutar Flows. La prueba de seguridad anterior pasaba por la razón equivocada. Se dio acceso solo a esos Flows mediante el permission set del agente (D37).
+3. **El almacenamiento de la org se llenó y el Flow de alerta falló al crear la tarea, revirtiendo el saldo de 43 clientes.** Se agregó un fault path: la alerta puede fallar, el dato no (D38).
+
 ## Decisiones de diseño principales
 
 - **Unificar solo por RUT normalizado, sin email.** En banca, unir a dos personas distintas es peor que dejar una duplicada. El email falla en ambos sentidos.
 - **Flexcube como CSV diario en S3 con Full Refresh.** Es el patrón real de integración con un core; con Upsert, un cliente que se va del banco seguiría vivo.
 - **El Calculated Insight calcula hechos; los umbrales viven en el Flow.** La regla de negocio se ajusta sin recalcular nada en Data 360.
 - **Copy Field + Record-Triggered Flow en vez de un Flow sobre el Calculated Insight.** Los Data Cloud-Triggered Flows se disparan con cambios en DMOs, no en Calculated Insights (probado: 0 eventos).
-- **Seguridad en la capa de datos, no en el prompt.** Las dos acciones filtran por el usuario actual y corren en User Context. Lo probé intentando saltármelo.
+- **Seguridad en la capa de datos, no en el prompt.** Las dos acciones filtran por el usuario actual y corren en User Context. Lo probé intentando saltármelo, con ejecutivos reales y no con el administrador.
+- **Una alerta que falla no puede borrar datos.** El Flow de alerta tiene un fault path para que un error al crear la tarea no revierta lo que llegó desde Data 360.
 
-Las 34 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
+Las 38 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
 
 ## Qué cambiaría en producción
 
@@ -49,7 +67,8 @@ Las 34 decisiones, con lo que se descartó y por qué, están en [docs/decisione
 ## Contenido del repositorio
 
 ```
-data/                 datos de prueba ficticios (clientes, cuentas, contactos CRM)
+data/                 datos de prueba ficticios (clientes, cuentas, contactos CRM); data/escala/ para la prueba a escala
+scripts/              generador de datos a escala y cálculo independiente para verificar
 data-cloud/           SQL del Calculated Insight
 salesforce/flows/     lógica de los 3 Flows
 salesforce/prompt-template/   texto del Prompt Template

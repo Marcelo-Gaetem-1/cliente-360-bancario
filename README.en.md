@@ -31,15 +31,33 @@ This project unifies customers by RUT in **Salesforce Data 360**, calculates the
 | Agent: "What should I offer Ana Rojas? Give me a script" | Looks up the customer and generates an action + script without promising rates |
 | Security: asking for another manager's customer (list, name or ID) | Not returned. The first test found a gap in the summary action; fixed and re-tested (D34) |
 
+### Scale test
+
+Fictitious data generated with a fixed seed, with hard cases planted on purpose (IDs in 3 formats, duplicates, truncated IDs, missing IDs, namesakes). Every figure was checked against an independent Python calculation (`scripts/verificar.py`).
+
+| Test | Result |
+|---|---|
+| Identity Resolution | 8,786 source records (3,775 CRM + 5,011 Flexcube) → **6,358 profiles**, 28% consolidation. Identical to the calculation |
+| Customer value | 7,727 accounts rolled up; **2,428 contacts** with a total balance of **CLP 23,852,994,121**, identical to the peso |
+| Portfolios | 3 relationship managers with ~800 enriched customers each; 14, 13 and 19 priority customers |
+| "Who should I call today?" | At most 10 customers, highest balance first (D36) |
+| Security with non-admin relationship managers | Own customer: yes. Another manager's customer: no, by ID or by name. Prompt injection: refused. Invalid ID: nothing invented (D37) |
+
+What broke at scale and how it was fixed:
+1. **Salesforce's standard duplicate rule rejected 1,649 rows of the initial load.** Turned off only for the load, then back on (D35).
+2. **The agent returned nothing to any non-admin relationship manager**, not even their own customers: their profile couldn't run Flows. The earlier security test had been passing for the wrong reason. Access was granted to those two Flows only, through the agent's permission set (D37).
+3. **The org ran out of storage, the alert Flow failed to create the task and rolled back the balance of 43 customers.** A fault path was added: the alert may fail, the data may not (D38).
+
 ## Key design decisions
 
 - **Match on normalized RUT only, no email.** In banking, merging two different people is worse than leaving one person duplicated. Email fails both ways.
 - **Flexcube as a daily CSV on S3 with Full Refresh.** That is how core banking integrations really look; with Upsert, a customer who leaves the bank would stay alive forever.
 - **The Calculated Insight computes facts; thresholds live in the Flow.** The business rule changes without recalculating anything in Data 360.
 - **Copy Field + Record-Triggered Flow instead of a Flow on the Calculated Insight.** Data Cloud-Triggered Flows fire on DMO changes, not on Calculated Insights (tested: 0 events).
-- **Security in the data layer, not in the prompt.** Both actions filter by the running user and run in User Context. I tested it by trying to bypass it.
+- **Security in the data layer, not in the prompt.** Both actions filter by the running user and run in User Context. I tested it by trying to bypass it, as real relationship managers, not as the admin.
+- **A failed alert must not erase data.** The alert Flow has a fault path so an error creating the task doesn't roll back what came from Data 360.
 
-All 34 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
+All 38 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
 
 ## What I would change in production
 
@@ -51,7 +69,8 @@ All 34 decisions, including what was ruled out and why, are in [docs/decisiones.
 ## Repository contents
 
 ```
-data/                 fictitious test data (customers, accounts, CRM contacts)
+data/                 fictitious test data (customers, accounts, CRM contacts); data/escala/ for the scale test
+scripts/              scale data generator and independent verification
 data-cloud/           Calculated Insight SQL
 salesforce/flows/     logic of the 3 Flows
 salesforce/prompt-template/   Prompt Template text
