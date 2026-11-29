@@ -14,12 +14,14 @@ Doble idempotencia: el disparo "solo al pasar a cumplir" más la búsqueda de ta
 ## 2. Agente_Clientes_a_Llamar_Hoy (Autolaunched, acción de Agentforce)
 
 - **Input:** `consulta` (texto, opcional; Agentforce exige al menos un input y este no filtra)
-- **Get Records:** Contact con `OwnerId = $User.Id`, `Saldo_Total_360__c >= 20000000`, `Dias_Sin_Movimiento_360__c >= 60`, orden por saldo descendente
+- **Get Records:** Contact con `OwnerId = $User.Id`, `Saldo_Total_360__c >= 20000000`, `Dias_Sin_Movimiento_360__c >= 60`, orden por saldo descendente, **máximo 10 registros** (v4, D36)
 - **Output:** `clientesPrioritarios` (Id, Name, RUT__c, saldo, días, Phone)
 
 El filtro por usuario actual vive en el Flow: el ejecutivo solo ve su cartera, sin depender del modelo de lenguaje.
 
 Los dos Flows del agente corren en **User Context** (respetan permisos de objeto, campo y registro). Ver D34.
+
+Los ejecutivos no tienen el permiso global "Run Flows": acceden a estos dos Flows por el permission set "Acceso Asistente Cliente 360" (Flow Access). Ver D37.
 
 ## 3. Agente_Resumen_de_Cliente (Autolaunched, acción de Agentforce)
 

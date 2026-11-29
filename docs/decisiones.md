@@ -106,7 +106,7 @@ Crear contactos desde un Flow de alertas es mala práctica; el alta de clientes 
 
 **D26. Permiso "Modify All" sobre Contact al permission set Customer 360 Data Platform Integration.** Requisito estándar de Copy Field; en producción se revisa con seguridad.
 
-### Resultado validado (28-11-2026)
+### Resultado validado (28-11-2026, parcial: faltan las pruebas del agente con Camila y Rodrigo tras D37)
 - Sync completo: 9 contactos con saldo y días desde Data Cloud.
 - Tareas creadas automáticamente: Ana (45.015.000 / 105), Javiera (60.020.000 / 79), Fernanda (22.007.300 / 88). Valentina (27M / 6 días) correctamente excluida.
 - Idempotencia: Ana sale y vuelve a cumplir la condición → no se crea una segunda tarea.
@@ -147,3 +147,28 @@ Prueba de ataque (28-11-2026): con Javiera asignada a otro ejecutivo, "¿A quié
 - La seguridad vive en la capa de datos, no en las instrucciones del agente: el modelo no puede saltarse un filtro que no controla.
 - Re-prueba: por nombre y por RUT de la clienta ajena → "No encontré ningún cliente"; clienta propia → resumen completo. Dueño restaurado, sin tareas duplicadas.
 - Pendiente para producción: OWD de Account/Contact en Private (hoy Public Read/Write en la org de desarrollo) y prueba con un usuario no administrador.
+
+## Fase 6 — Prueba a escala ("romperlo")
+
+Datos ficticios generados con semilla fija (`scripts/gen_data.py`): 5.011 clientes y 7.727 cuentas en Flexcube, 3.775 contactos en el CRM repartidos entre 3 ejecutivos. Casos sembrados a propósito: 2.286 clientes del core también en el CRM con el RUT en distintos formatos, 133 duplicados dentro del CRM, 73 RUT truncados, 41 sin RUT, 1.200 prospectos que solo están en el CRM y 30 homónimos (mismo nombre que un cliente, otro RUT). Cada resultado se comparó con un cálculo independiente en Python (`scripts/verificar.py`).
+
+**D35. Carga inicial con Data Import Wizard y la regla de duplicados estándar desactivada solo durante la carga.**
+La "Standard Contact Duplicate Rule" bloqueó 1.649 de 3.763 filas (DUPLICATES_DETECTED). Se desactivó, se cargaron las filas rechazadas y se volvió a activar. Una migración bancaria necesita un plan explícito para las reglas de duplicados; un CSV no basta.
+
+**D36. "¿A quién llamo hoy?" devuelve como máximo 10 clientes, los de mayor saldo.**
+Con carteras de más de 1.200 clientes, la lista completa no sirve para conversar. Se usa la opción estándar de Get Records "All records, up to a specified limit" (Flow v4, sigue en User Context).
+
+**D37. Acceso a los Flows del agente por permission set, sin el permiso global "Run Flows".**
+Hallazgo de la prueba de ataque con una ejecutiva no administradora: el agente respondía "no encontré" incluso para sus propios clientes. Su perfil (Standard User) no tiene "Run Flows" y las acciones del agente son Flows; con el administrador todo funcionaba. La prueba de seguridad de D34 pasaba por la razón equivocada.
+- Los 2 Flows del agente se agregaron a "Acceso Asistente Cliente 360" (Flow Access). Los ejecutivos reciben además "Prompt Template User" para el guion.
+- Lección: las pruebas de seguridad se hacen con el usuario real, no con el administrador.
+
+**D38. Un fallo en el Flow de alerta no puede revertir el dato que llega desde Data 360.**
+Hallazgo: con 3.795 contactos se agotó el almacenamiento de la org Developer Edition. Crear la tarea falló (STORAGE_LIMIT_EXCEEDED), el Flow after-save falló y Salesforce revirtió la escritura de Copy Field en esos 43 contactos, que quedaron sin saldo. Son exactamente los 43 que debían generar alerta.
+- Decisión: fault path en `Crear_Tarea` que avisa por correo y deja terminar la transacción. La alerta puede fallar; el dato no. **Pendiente de aplicar y probar.**
+- No se borraron datos para "hacer que funcione": es un límite de la org de desarrollo (5 MB), no del diseño.
+
+### Resultado validado (28-11-2026, parcial: faltan las pruebas del agente con Camila y Rodrigo tras D37)
+- Ingesta: 5.011 clientes, 7.727 cuentas, 3.775 contactos del proyecto (más 20 de ejemplo de la org, excluidos por `Origen__c`).
+- Identity Resolution: **8.786 registros → 6.358 perfiles unificados (28%)**. Idéntico al cálculo independiente.
+- Copy Field: 2.385 contactos enriquecidos (Marcelo 829 / $7.717.511.576 · Camila 792 / $7.355.378.611 · Rodrigo 764 / $6.984.286.281), idéntico al cálculo independiente al peso. Los 43 restantes son los de D38.
