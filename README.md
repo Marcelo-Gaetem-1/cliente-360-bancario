@@ -48,6 +48,8 @@ Lo que se rompió con volumen y cómo se resolvió:
 2. **Un ejecutivo con perfil estándar no puede ejecutar Flows**, y las acciones del agente son Flows. En vez de abrir ese permiso a todos, el permission set del agente da acceso solo a esos dos Flows (D37).
 3. **El almacenamiento de la org se llenó y el Flow de alerta falló al crear la tarea, revirtiendo el saldo de 43 clientes.** Se agregó un fault path: la alerta puede fallar, el dato no (D38).
 
+Limitación conocida: los mensajes propios del agente (bienvenida, error genérico y la negativa ante temas fuera de alcance) salen en inglés, que es su idioma por defecto. Cambiarlo requiere una versión nueva del agente, y la org de desarrollo no la deja crear porque la prueba a escala la dejó sobre su límite de almacenamiento. Se prefirió conservar los datos verificados (D39).
+
 ## Decisiones de diseño principales
 
 - **Unificar solo por RUT normalizado, sin email.** En banca, unir a dos personas distintas es peor que dejar una duplicada. El email falla en ambos sentidos.
@@ -55,9 +57,9 @@ Lo que se rompió con volumen y cómo se resolvió:
 - **El Calculated Insight calcula hechos; los umbrales viven en el Flow.** La regla de negocio se ajusta sin recalcular nada en Data 360.
 - **Copy Field + Record-Triggered Flow en vez de un Flow sobre el Calculated Insight.** Los Data Cloud-Triggered Flows se disparan con cambios en DMOs, no en Calculated Insights (probado: 0 eventos).
 - **Seguridad en la capa de datos, no en el prompt.** Las dos acciones filtran por el usuario actual y corren en User Context. Lo probé intentando saltármelo, con los permisos reales de los ejecutivos.
-- **Una alerta que falla no puede borrar datos.** El Flow de alerta tiene un fault path para que un error al crear la tarea no revierta lo que llegó desde Data 360.
+- **Una alerta que falla no puede impedir que se guarde el dato.** El Flow de alerta tiene un fault path para que un error al crear la tarea no revierta lo que llegó desde Data 360.
 
-Las 38 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
+Las 39 decisiones, con lo que se descartó y por qué, están en [docs/decisiones.md](docs/decisiones.md).
 
 ## Qué cambiaría en producción
 

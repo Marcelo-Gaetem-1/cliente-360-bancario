@@ -50,6 +50,8 @@ What broke at scale and how it was fixed:
 2. **A standard relationship manager profile can't run Flows**, and the agent's actions are Flows. Instead of opening that permission to everyone, the agent's permission set grants access to those two Flows only (D37).
 3. **The org ran out of storage, the alert Flow failed to create the task and rolled back the balance of 43 customers.** A fault path was added: the alert may fail, the data may not (D38).
 
+Known limitation: the agent's own messages (welcome, generic error and the refusal for off-topic requests) come out in English, its default language. Changing that needs a new agent version, and the developer org won't create one because the scale test left it over its storage limit. Keeping the verified data came first (D39).
+
 ## Key design decisions
 
 - **Match on normalized RUT only, no email.** In banking, merging two different people is worse than leaving one person duplicated. Email fails both ways.
@@ -57,9 +59,9 @@ What broke at scale and how it was fixed:
 - **The Calculated Insight computes facts; thresholds live in the Flow.** The business rule changes without recalculating anything in Data 360.
 - **Copy Field + Record-Triggered Flow instead of a Flow on the Calculated Insight.** Data Cloud-Triggered Flows fire on DMO changes, not on Calculated Insights (tested: 0 events).
 - **Security in the data layer, not in the prompt.** Both actions filter by the running user and run in User Context. I tested it by trying to bypass it, with the relationship managers' real permissions.
-- **A failed alert must not erase data.** The alert Flow has a fault path so an error creating the task doesn't roll back what came from Data 360.
+- **A failed alert must not keep the data from being saved.** The alert Flow has a fault path so an error creating the task doesn't roll back what came from Data 360.
 
-All 38 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
+All 39 decisions, including what was ruled out and why, are in [docs/decisiones.md](docs/decisiones.md) (Spanish).
 
 ## What I would change in production
 
